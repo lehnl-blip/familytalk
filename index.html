@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>FamilyTalk</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#17263a;--panel2:#20334c;--blue:#2865cc;--blue2:#3d82ed;--text:#f4f7fb;--muted:#a9bad0;--green:#42d69a;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101827,#0c1421);color:var(--text);font:16px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 36px}.top{display:flex;align-items:center;justify-content:space-between;margin:8px 0 20px}.brand{display:flex;gap:12px;align-items:center}.logo{width:46px;height:46px;border-radius:15px;background:#2459b9;display:grid;place-items:center;font-size:24px}.brand h1{font-size:22px;margin:0}.sub{font-size:10px;letter-spacing:1.2px;color:var(--muted)}.pill{font-size:11px;padding:7px 10px;border-radius:99px;background:#26384d;color:#dce8f8}
+.card{background:var(--panel);border:1px solid #293d56;border-radius:20px;padding:17px;margin:12px 0;box-shadow:0 10px 28px #0002}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.muted{color:var(--muted)}.small{font-size:12px}.label{font-size:11px;letter-spacing:1px;color:var(--muted);font-weight:700;margin-bottom:8px;display:block}
+input,button{font:inherit}input{width:100%;border:1px solid #40536b;background:#0f1b2b;color:white;padding:13px 14px;border-radius:12px;outline:none}input:focus{border-color:var(--blue2)}button{border:0;border-radius:12px;padding:13px 16px;font-weight:700;cursor:pointer;color:white;background:var(--blue)}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#2a3d55}.danger{background:#743a43}.full{width:100%}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:#73849a}.dot.good{background:var(--green);box-shadow:0 0 10px #42d69a88}.dot.bad{background:var(--red)}
+#talkPanel{display:none}.ptt-wrap{display:flex;align-items:center;flex-direction:column;padding:20px 0 8px}.ptt{width:190px;height:190px;border-radius:50%;background:linear-gradient(145deg,#3479e7,#174ba8);border:7px solid #426fb8;box-shadow:0 14px 35px #06152b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;touch-action:none;user-select:none;-webkit-user-select:none}.ptt:active,.ptt.speaking{background:linear-gradient(145deg,#159b75,#087454);border-color:#42d69a}.ptt .mic{font-size:42px}.ptt strong{font-size:19px}.ptt small{font-size:11px;color:#d9e7ff}.members{display:flex;flex-direction:column;gap:9px}.member{display:flex;justify-content:space-between;align-items:center;background:#20334c;border-radius:12px;padding:11px 12px}.member .name{font-weight:650}.hidden{display:none!important}.notice{font-size:12px;line-height:1.5;color:var(--muted)}.error{color:#ffaaaa}.success{color:var(--green)}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1;background:#20334c}.tabs button.active{background:#2865cc}.footer{font-size:11px;text-align:center;color:#8294aa;line-height:1.5;margin:20px 8px}.link{color:#9fc4ff;word-break:break-all}#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#26384d;padding:12px 16px;border-radius:12px;box-shadow:0 8px 30px #0008;max-width:90%;font-size:13px;display:none;z-index:5}
+@media(max-width:380px){.ptt{width:166px;height:166px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">📻</div><div><h1>FamilyTalk</h1><div class="sub">FAMILIEN-WALKIE-TALKIE</div></div></div>
+    <div class="pill" id="topState">Nicht verbunden</div>
+  </header>
+
+  <section id="joinPanel">
+    <div class="card">
+      <h2 style="margin:0 0 6px">Willkommen bei FamilyTalk</h2>
+      <p class="muted small" style="margin:0 0 18px">Tragt euren Namen und denselben Kanalnamen ein. Alle im selben Kanal können euch hören.</p>
+      <label class="label" for="displayName">DEIN NAME</label>
+      <input id="displayName" maxlength="24" placeholder="z. B. Mama" autocomplete="nickname">
+      <div style="height:13px"></div>
+      <label class="label" for="roomName">FAMILIENKANAL</label>
+      <input id="roomName" maxlength="32" value="Familie" placeholder="z. B. Familie">
+      <div style="height:13px"></div>
+      <label class="label" for="roomPin">KANAL-PIN (optional, alle gleich)</label>
+      <input id="roomPin" maxlength="32" type="password" placeholder="Gemeinsame PIN">
+      <div style="height:16px"></div>
+      <button class="full" id="joinBtn">Kanal betreten</button>
+      <p class="notice" style="margin:14px 0 0">Beim ersten Start fragt dein Browser nach Mikrofonzugriff. Erlaube ihn, damit du sprechen kannst. Der Browser-Link muss über HTTPS geöffnet werden.</p>
+    </div>
+    <div class="card">
+      <div class="row"><strong>Vor dem Start</strong><span class="status"><i class="dot" id="configDot"></i><span id="configState">Einrichtung fehlt</span></span></div>
+      <p class="notice">Diese App benötigt eine kostenlose Firebase-Konfiguration für den Verbindungsaufbau. Trage sie einmal in der Datei <b>index.html</b> ein. Eine genaue Anleitung liegt in der ZIP-Datei.</p>
+      <p class="notice">Die Sprache wird nicht in Firebase gespeichert. Firebase vermittelt nur die Verbindungen und den Kanalstatus. Die Sprachübertragung läuft verschlüsselt direkt per WebRTC zwischen den Geräten, soweit die Netzwerkverbindung dies zulässt.</p>
+    </div>
+  </section>
+
+  <section id="talkPanel">
+    <div class="card">
+      <div class="row"><div><div class="label" style="margin:0 0 4px">KANAL</div><strong id="activeRoom">Familie</strong></div><div class="status"><i class="dot good"></i><span id="connectionLabel">Verbunden</span></div></div>
+      <div class="ptt-wrap">
+        <button id="ptt" class="ptt" disabled aria-label="Zum Sprechen gedrückt halten"><span class="mic">🎙️</span><strong>SPRECHEN</strong><small>Gedrückt halten</small></button>
+        <div id="talkStatus" class="muted small" style="margin-top:13px">Warte auf Mikrofonfreigabe …</div>
+      </div>
+      <p class="notice" style="text-align:center;margin:0">Halte die Taste während des Sprechens gedrückt. Beim Loslassen wird das Mikrofon stummgeschaltet.</p>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px"><strong>Familienmitglieder</strong><span class="small muted" id="memberCount">0 online</span></div>
+      <div class="members" id="memberList"></div>
+    </div>
+    <div class="grid">
+      <button class="secondary" id="muteBtn">🔇 Stummschalten</button>
+      <button class="danger" id="leaveBtn">Kanal verlassen</button>
+    </div>
+  </section>
+  <div class="footer">FamilyTalk ist ein privater Prototyp. Keine Notruffunktion. Bitte keine sensiblen oder vertraulichen Informationen über einen ungeschützten Demo-Kanal austauschen.</div>
+</div>
+<div id="toast"></div>
+<audio id="remoteAudio" autoplay playsinline></audio>
+
+<!-- Firebase SDK: Die App verwendet den kostenlosen Firebase Spark-Tarif, sofern dessen Limits eingehalten werden. -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/*
+  FAMILYTALK-KONFIGURATION:
+  Firebase Console > Projekteinstellungen > Allgemeine Einstellungen > Deine Apps > Web-App.
+  Kopiere die Werte in dieses Objekt. Die Werte sind Projektkennungen, keine privaten Admin-Schlüssel.
+*/
+const firebaseConfig = {
+  apiKey: "AIzaSyBeDLOPQSIrNqeoEyhzMaGLJt-AOTHwQ_U",
+  authDomain: "familytalk-1831f.firebaseapp.com",
+  databaseURL: "https://familytalk-1831f-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "familytalk-1831f",
+  appId: "1:722419282784:web:f2220badf9680a3c9c2405"
+};
+
+const $ = id => document.getElementById(id);
+const configReady = !Object.values(firebaseConfig).some(v => String(v).startsWith("HIER_"));
+$("configDot").className = "dot " + (configReady ? "good" : "bad");
+$("configState").textContent = configReady ? "Konfiguration erkannt" : "Firebase-Konfiguration fehlt";
+let app, auth, db, myUid=null, roomKey=null, roomLabel="", displayName="", localStream=null;
+let joined=false, speaking=false, muted=false, peers={}, pendingIce={}, remoteAudios={}, peerNames={}, roomRef=null, membersRef=null, signalsRef=null, talkRef=null, memberListener=null;
+const rtcConfig = {iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
+function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display="none",3500)}
+function cleanKey(s){return btoa(unescape(encodeURIComponent(s))).replace(/[^a-zA-Z0-9_-]/g,"").slice(0,48)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function setTop(s){$("topState").textContent=s}
+function addRemoteAudio(peerId,stream){
+  let a=remoteAudios[peerId];
+  if(!a){a=document.createElement("audio");a.autoplay=true;a.playsInline=true;a.style.display="none";document.body.appendChild(a);remoteAudios[peerId]=a}
+  a.srcObject=stream;a.play().catch(()=>toast("Tippe einmal auf die Seite, damit dein Browser Audio abspielen darf."));
+}
+function renderMembers(snapshot){
+  const list=$("memberList");list.innerHTML="";let count=0;
+  snapshot.forEach(child=>{const m=child.val();if(!m||m.uid===myUid)return;count++;const el=document.createElement("div");el.className="member";el.innerHTML=`<span class="name">${escapeHtml(m.name||"Familienmitglied")}</span><span class="status"><i class="dot good"></i> Online</span>`;list.appendChild(el)});
+  $("memberCount").textContent=(count+1)+" online";
+  if(!count){list.innerHTML='<div class="muted small">Du bist momentan allein im Kanal.</div>'}
+}
+async function sendSignal(to,payload){await db.ref(`rooms/${roomKey}/signals/${to}`).push({from:myUid,createdAt:firebase.database.ServerValue.TIMESTAMP,...payload})}
+function attachPeer(peerId,initiator){
+  if(peers[peerId])return peers[peerId];
+  const pc=new RTCPeerConnection(rtcConfig);peers[peerId]=pc;
+  pc.onicecandidate=e=>{if(e.candidate)sendSignal(peerId,{type:"ice",candidate:e.candidate.toJSON()}).catch(()=>{})};
+  pc.ontrack=e=>{addRemoteAudio(peerId,e.streams[0])};
+  pc.onconnectionstatechange=()=>{if(["failed","closed","disconnected"].includes(pc.connectionState)){$("connectionLabel").textContent="Verbindung prüfen"}};
+  if(localStream)localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+  if(initiator)pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>sendSignal(peerId,{type:"offer",sdp:pc.localDescription.toJSON()})).catch(e=>toast("Verbindungsaufbau fehlgeschlagen: "+e.message));
+  return pc;
+}
+async function handleSignal(s){
+  const from=s.from;if(!from||from===myUid)return;
+  let pc=peers[from];
+  if(s.type==="offer"){
+    pc=attachPeer(from,false);
+    await pc.setRemoteDescription(new RTCSessionDescription(s.sdp));
+    for(const c of (pendingIce[from]||[])){try{await pc.addIceCandidate(new RTCIceCandidate(c))}catch(e){}} pendingIce[from]=[];
+    const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+    await sendSignal(from,{type:"answer",sdp:pc.localDescription.toJSON()});
+  }else if(s.type==="answer"&&pc){await pc.setRemoteDescription(new RTCSessionDescription(s.sdp));for(const c of (pendingIce[from]||[])){try{await pc.addIceCandidate(new RTCIceCandidate(c))}catch(e){}}pendingIce[from]=[]}
+  else if(s.type==="ice"){try{if(!pc)pc=attachPeer(from,false);if(pc.remoteDescription)await pc.addIceCandidate(new RTCIceCandidate(s.candidate));else (pendingIce[from]||(pendingIce[from]=[])).push(s.candidate)}catch(e){}}
+}
+async function join(){
+  if(!configReady){toast("Bitte zuerst die Firebase-Konfiguration in index.html eintragen.");return}
+  displayName=$("displayName").value.trim();roomLabel=$("roomName").value.trim();const pin=$("roomPin").value.trim();
+  if(!displayName||!roomLabel){toast("Bitte Namen und Kanal eingeben.");return}
+  $("joinBtn").disabled=true;
+  try{
+    if(!firebase.apps.length){app=firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.database()}else{auth=firebase.auth();db=firebase.database()}
+    const cred=await auth.signInAnonymously();myUid=cred.user.uid;
+    roomKey=cleanKey(roomLabel.toLowerCase()+"|"+pin);
+    roomRef=db.ref(`rooms/${roomKey}`);membersRef=roomRef.child("members");signalsRef=roomRef.child("signals");
+    localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    localStream.getAudioTracks().forEach(t=>t.enabled=false);
+    await membersRef.child(myUid).set({uid:myUid,name:displayName,joinedAt:firebase.database.ServerValue.TIMESTAMP});
+    await membersRef.child(myUid).onDisconnect().remove();
+    // Einfache deterministische Verbindungsregel: Der Client mit der kleineren UID initiiert.
+    const existing=await membersRef.once("value");
+    existing.forEach(ch=>{const id=ch.key;if(id!==myUid&&myUid<id)attachPeer(id,true)});
+    memberListener=snap=>renderMembers(snap);membersRef.on("value",memberListener);
+    // Auf neue Mitglieder warten; nur die UID mit lexikografisch kleinerem Wert startet das Angebot.
+    membersRef.on("child_added",snap=>{const id=snap.key;if(id!==myUid&&myUid<id&&!peers[id])attachPeer(id,true)});
+    signalsRef.child(myUid).on("child_added",async snap=>{const s=snap.val();try{await handleSignal(s)}catch(e){console.error(e);toast("Ein Verbindungsproblem ist aufgetreten.")}snap.ref.remove()});
+    // Kanal-Sprecheranzeige
+    talkRef=roomRef.child("talker");
+    $("joinPanel").classList.add("hidden");$("talkPanel").style.display="block";$("activeRoom").textContent=roomLabel;
+    $("ptt").disabled=false;$("talkStatus").textContent="Bereit – halte die Taste zum Sprechen";
+    $("connectionLabel").textContent="Im Kanal";setTop("Im Kanal");joined=true;
+    toast("Du bist dem Kanal beigetreten.");
+  }catch(e){console.error(e);toast("Beitritt fehlgeschlagen: "+(e.message||e));await leave(false)}
+  finally{$("joinBtn").disabled=false}
+}
+function startTalk(){
+  if(!joined||!localStream||speaking||muted)return;
+  speaking=true;localStream.getAudioTracks().forEach(t=>t.enabled=true);
+  $("ptt").classList.add("speaking");$("talkStatus").textContent="Du sprichst – live";
+  talkRef.set({uid:myUid,name:displayName,at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});
+}
+function stopTalk(){
+  if(!speaking)return;speaking=false;
+  if(localStream)localStream.getAudioTracks().forEach(t=>t.enabled=false);
+  $("ptt").classList.remove("speaking");$("talkStatus").textContent=muted?"Mikrofon stummgeschaltet":"Bereit – halte die Taste zum Sprechen";
+  if(talkRef)talkRef.remove().catch(()=>{});
+}
+async function leave(showToast=true){
+  stopTalk();joined=false;
+  if(membersRef&&myUid){await membersRef.child(myUid).remove().catch(()=>{})}
+  if(membersRef&&memberListener)membersRef.off("value",memberListener);
+  if(signalsRef&&myUid)signalsRef.child(myUid).off();
+  Object.values(peers).forEach(pc=>pc.close());peers={};pendingIce={};Object.values(remoteAudios).forEach(a=>{a.srcObject=null;a.remove()});remoteAudios={};
+  if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
+  $("remoteAudio").srcObject=null;$("talkPanel").style.display="none";$("joinPanel").classList.remove("hidden");setTop("Nicht verbunden");
+  $("ptt").disabled=true;myUid=null;roomKey=null;membersRef=null;signalsRef=null;talkRef=null;memberListener=null;
+  if(showToast)toast("Du hast den Kanal verlassen.");
+}
+$("joinBtn").addEventListener("click",join);
+$("ptt").addEventListener("pointerdown",e=>{e.preventDefault();startTalk()});
+["pointerup","pointercancel","pointerleave","lostpointercapture"].forEach(ev=>$("ptt").addEventListener(ev,e=>{e.preventDefault();stopTalk()}));
+$("ptt").addEventListener("contextmenu",e=>e.preventDefault());
+$("muteBtn").addEventListener("click",()=>{muted=!muted;if(muted)stopTalk();$("muteBtn").textContent=muted?"🔊 Stummschaltung aus":"🔇 Stummschalten";$("talkStatus").textContent=muted?"Mikrofon stummgeschaltet":"Bereit – halte die Taste zum Sprechen"});
+$("leaveBtn").addEventListener("click",()=>leave());
+window.addEventListener("pagehide",()=>{try{stopTalk();if(myUid&&membersRef)membersRef.child(myUid).remove()}catch(e){}});
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("joinBtn").disabled=true;toast("Dieser Browser unterstützt keinen Mikrofonzugriff. Öffne FamilyTalk über eine HTTPS-Adresse in Safari oder Chrome.")}
+</script>
+</body>
+</html>
